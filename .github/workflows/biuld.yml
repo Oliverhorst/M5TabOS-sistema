@@ -1,0 +1,33 @@
+name: M5TabOS bauen
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Patch anwenden und bauen
+        shell: bash
+        run: |
+          set -e
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cp m5tabos-de.patch /tmp/m5tabos-de.patch
+          git checkout -f 2b27f65
+          git apply /tmp/m5tabos-de.patch
+          . "$IDF_PATH/export.sh"
+          pip install pillow
+          python ferramentas/gerar_fontes.py
+          idf.py -DM5_CHIP=v1 -DM5_VARIANTE=completa build
+          idf.py merge-bin -o M5TabOS-Tab5-v1.bin
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: M5TabOS-Tab5-v1
+          path: build/M5TabOS-Tab5-v1.bin
+          if-no-files-found: error
